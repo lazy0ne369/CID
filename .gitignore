@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local data and generated logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Keep only the synthetic checked-in log fixtures; ignore other generated logs.
+!tests/fixtures/
+!tests/fixtures/logs/
+!tests/fixtures/logs/*.log
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
