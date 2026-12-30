@@ -1,0 +1,3 @@
+Collecting package-a
+ERROR: ResolutionImpossible: conflicting dependency requirements
+Could not build wheels for package-b

@@ -14,8 +14,12 @@ def test_cli_returns_json_summary_and_zero_for_valid_partial_input(capsys):
     assert exit_code == 0
     payload = json.loads(captured.out)
     assert payload["schema_version"] == 1
-    assert payload["repository_path"] is None
-    assert payload["metadata"] == {"job": None, "step": None, "commit": None}
+    assert payload["input"]["repository_path"] is None
+    assert payload["input"]["metadata"] == {
+        "job": None,
+        "step": None,
+        "commit": None,
+    }
     assert "Repository context: not supplied" in captured.err
 
 
@@ -27,7 +31,7 @@ def test_cli_returns_zero_for_valid_file_input(tmp_path, capsys):
     captured = capsys.readouterr()
 
     assert exit_code == 0
-    assert json.loads(captured.out)["log"]["source"] == "file"
+    assert json.loads(captured.out)["input"]["log"]["source"] == "file"
 
 
 def test_cli_returns_structured_error_and_nonzero_for_empty_input(capsys):

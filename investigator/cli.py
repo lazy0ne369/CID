@@ -5,12 +5,16 @@ import json
 import sys
 from typing import BinaryIO, Sequence, TextIO
 
+from investigator.diagnosis import diagnose
+from investigator.evidence import collect_evidence
 from investigator.ingestion import DEFAULT_MAX_LOG_BYTES, load_log
 from investigator.input_model import InvestigationInputV1, RunMetadataV1
+from investigator.normalization import normalize_log
+from investigator.parsing import extract_findings, parse_steps
 from investigator.validation import InputValidationError
 
 
-def _summary(value: InvestigationInputV1) -> str:
+def _summary(value: InvestigationInputV1, diagnosis_lines: list[str]) -> str:
     log = value.log
     source = log.source_path if log.source_path is not None else "stdin"
     repository = value.repository_path or "not supplied"
@@ -25,6 +29,7 @@ def _summary(value: InvestigationInputV1) -> str:
             f"Step: {metadata.step or 'not supplied'}",
             f"Commit: {metadata.commit or 'not supplied'}",
             f"Redactions: {len(log.redactions)}",
+            *diagnosis_lines,
         ]
     )
 
@@ -51,7 +56,15 @@ def main(
         default=DEFAULT_MAX_LOG_BYTES,
         help=f"maximum raw log bytes (default: {DEFAULT_MAX_LOG_BYTES})",
     )
+    parser.add_argument(
+        "--context-lines",
+        type=int,
+        default=2,
+        help="number of surrounding lines in evidence excerpts (default: 2)",
+    )
     args = parser.parse_args(argv)
+    if args.context_lines < 0:
+        parser.error("--context-lines must be non-negative")
 
     try:
         log = load_log(args.log_file, args.max_log_bytes, stdin)
@@ -75,6 +88,27 @@ def main(
         errors.write(f"Input validation failed: {error.error.message}\n")
         return 2
 
-    output.write(json.dumps(value.to_dict(), ensure_ascii=False) + "\n")
-    errors.write(_summary(value) + "\n")
+    normalized = normalize_log(value)
+    steps = parse_steps(normalized)
+    findings = extract_findings(normalized, steps)
+    evidence = collect_evidence(normalized, findings, steps, args.context_lines)
+    diagnosis_report = diagnose(findings, evidence)
+    report = {
+        "schema_version": 1,
+        "input": value.to_dict(),
+        "normalized_log": normalized.to_dict(),
+        "steps": [step.to_dict() for step in steps],
+        "findings": [finding.to_dict() for finding in findings],
+        "evidence": [item.to_dict() for item in evidence],
+        **diagnosis_report.to_dict(),
+    }
+    output.write(json.dumps(report, ensure_ascii=False) + "\n")
+    if diagnosis_report.diagnoses:
+        diagnosis_lines = [
+            f"Diagnosis: {item.category.value} ({item.rule_id})"
+            for item in diagnosis_report.diagnoses
+        ]
+    else:
+        diagnosis_lines = ["Diagnosis: unknown"]
+    errors.write(_summary(value, diagnosis_lines) + "\n")
     return 0

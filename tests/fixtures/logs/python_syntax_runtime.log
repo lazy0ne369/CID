@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "src/app.py", line 4
+    if value
+SyntaxError: invalid syntax
