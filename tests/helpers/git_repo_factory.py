@@ -29,9 +29,7 @@ def _git(path: Path, *args: str) -> bytes:
 
 def init_repository(path: Path) -> Path:
     path.mkdir(parents=True)
-    subprocess.run(
-        ("git", "init", "--quiet", str(path)), shell=False, check=True
-    )
+    subprocess.run(("git", "init", "--quiet", str(path)), shell=False, check=True)
     _git(path, "config", "user.name", "Synthetic Test")
     _git(path, "config", "user.email", "synthetic@example.invalid")
     return path

@@ -47,7 +47,9 @@ def _build_v6(
     v4 = InvestigationReportV4(base=base_v3, verification_runs_v2=())
     v5 = InvestigationReportV5(
         base=v4,
-        repository_context=RepositoryContextV1(status=RepositoryContextStatus.NOT_PROVIDED),
+        repository_context=RepositoryContextV1(
+            status=RepositoryContextStatus.NOT_PROVIDED
+        ),
         correlations=(),
     )
     return InvestigationReportV6(base=v5, local_model_reasoning=reasoning)

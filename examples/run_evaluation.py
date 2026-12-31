@@ -140,8 +140,7 @@ CATALOG: tuple[EvalScenario, ...] = (
     EvalScenario(
         scenario_id="unknown_truncated_banner",
         log_text=(
-            "##[group]Run step\n"
-            "partial output cut off before any error marker\n"
+            "##[group]Run step\npartial output cut off before any error marker\n"
         ),
         expected_category="unknown",
         is_failure=False,
