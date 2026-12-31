@@ -18,14 +18,13 @@ _PATTERNS = (
         re.compile(
             r"(?i)ResolutionImpossible|No matching distribution found|"
             r"Could not build wheels|build backend|"
+            r"Could not fetch URL.*(?:/simple/|HTTP|network|connection)|"
             r"(?:HTTP|network).*(?:pip|install)|(?:pip|install).*(?:HTTP|network)"
         ),
     ),
     (
         FindingKind.DEPENDENCY,
-        re.compile(
-            r"(?i)ModuleNotFoundError|ImportError|No module named"
-        ),
+        re.compile(r"(?i)ModuleNotFoundError|ImportError|No module named"),
     ),
     (
         FindingKind.PYTHON_ERROR,
@@ -48,15 +47,11 @@ _PATTERNS = (
     (FindingKind.ASSERTION, re.compile(r"\bAssertionError\b")),
     (
         FindingKind.WORKFLOW_ERROR,
-        re.compile(
-            r"^(?:##\[error\]|::error(?:\s+[^:]*)?::)"
-        ),
+        re.compile(r"^(?:##\[error\]|::error(?:\s+[^:]*)?::)"),
     ),
     (
         FindingKind.WORKFLOW_WARNING,
-        re.compile(
-            r"^(?:##\[warning\]|::warning(?:\s+[^:]*)?::)"
-        ),
+        re.compile(r"^(?:##\[warning\]|::warning(?:\s+[^:]*)?::)"),
     ),
     (
         FindingKind.COMMAND_EXIT,
@@ -104,9 +99,7 @@ def parse_steps(log: NormalizedLogV1) -> tuple[StepSpanV1, ...]:
     return tuple(sorted(spans, key=lambda span: (span.start_line, len(span.step_path))))
 
 
-def _path_at(
-    line_number: int, steps: tuple[StepSpanV1, ...]
-) -> tuple[str, ...] | None:
+def _path_at(line_number: int, steps: tuple[StepSpanV1, ...]) -> tuple[str, ...] | None:
     active = [span for span in steps if span.start_line <= line_number <= span.end_line]
     return (
         max(active, key=lambda span: len(span.step_path)).step_path if active else None

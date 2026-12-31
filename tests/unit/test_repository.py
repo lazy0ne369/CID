@@ -112,9 +112,7 @@ def test_collector_passes_fixed_noninteractive_process_options(tmp_path, monkeyp
     calls = []
 
     def fake_run(argv, **kwargs):
-        hook_setting = next(
-            item for item in argv if item.startswith("core.hooksPath=")
-        )
+        hook_setting = next(item for item in argv if item.startswith("core.hooksPath="))
         hook_directory = Path(hook_setting.removeprefix("core.hooksPath="))
         calls.append(
             (argv, kwargs, hook_directory.is_dir(), tuple(hook_directory.iterdir()))

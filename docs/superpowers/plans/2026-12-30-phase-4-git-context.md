@@ -38,6 +38,7 @@ class RepositoryContextStatus(StrEnum):
     PARTIAL = "partial"
     UNAVAILABLE = "unavailable"
 
+
 class RepositoryReasonCode(StrEnum):
     PATH_NOT_FOUND = "path_not_found"
     NOT_GIT_WORKTREE = "not_git_worktree"
@@ -49,11 +50,13 @@ class RepositoryReasonCode(StrEnum):
     INVALID_COMMIT_SHA = "invalid_commit_sha"
     COMMIT_NOT_FOUND = "commit_not_found"
 
+
 class ChangedFileStatus(StrEnum):
     ADDED = "added"
     MODIFIED = "modified"
     DELETED = "deleted"
     RENAMED = "renamed"
+
 
 @dataclass(frozen=True, slots=True)
 class ChangedFileV1:
@@ -61,13 +64,15 @@ class ChangedFileV1:
     path: str
     previous_path: str | None = None  # populated for a rename
 
+
 @dataclass(frozen=True, slots=True)
 class CommitSummaryV1:
-    commit_sha: str                 # full canonical object ID
+    commit_sha: str  # full canonical object ID
     short_sha: str
-    author_date: str                # Git ISO-8601 author date
-    subject: str                    # Phase 2 redacted text
+    author_date: str  # Git ISO-8601 author date
+    subject: str  # Phase 2 redacted text
     changed_files: tuple[ChangedFileV1, ...]
+
 
 @dataclass(frozen=True, slots=True)
 class RepositoryContextV1:
@@ -84,9 +89,10 @@ class RepositoryContextV1:
     reason_code: RepositoryReasonCode | None
     warning_codes: tuple[RepositoryReasonCode, ...]
 
+
 @dataclass(frozen=True, slots=True)
 class CorrelationResultV1:
-    correlation_id: str              # stable within a report, e.g. C0001
+    correlation_id: str  # stable within a report, e.g. C0001
     rule_id: str
     relationship: Literal["hypothesis"]
     basis: str

@@ -2,8 +2,8 @@
 
 ## Current State
 
-- **Active Phase & Status:** Phases 1–9 are implemented and verified (`ruff check .` exit 0; `pytest` exit 0: 242 passed, 3 skipped; frontend `typecheck`, `vitest`, and `vite build` exit 0; evaluation check exit 0; demo CLI exit 0). Paused at the final commit/license/tag gate — no commit, tag, or push performed.
-- **Git:** Branch `codex/phase-5-6-verification`; latest recorded commit is `3c6130baa76050c0447692dfd7f7a659c99000f2 docs(progress): record pushed branch and verified checks`. The working tree has uncommitted Phase 5/6 and Phase 4 implementation, tests, and docs. No commit or push was made in this task.
+- **Active Phase & Status:** `v0.1.0` is merged to `main` (`0a5232e5c6ae36e26573275c5f66db9b96790112`) and tagged/pushed as annotated tag `v0.1.0` (`265db44d055c5856896c4a4fc667cde58acaa199`). GitHub Release `v0.1.0` is awaiting manual publish (`gh` unavailable). Patch branch `fix/v0.1.1-network-rule-and-format` bumps `pyproject.toml` to `0.1.1` and is being committed/pushed for PR review (no `v0.1.1` tag yet).
+- **Git:** Branch `fix/v0.1.1-network-rule-and-format` branched from tagged `main` (`0a5232e`). Tag `v0.1.0` pushed to `origin`. Uncommitted changes on this branch: 7 formatted files + `dependency_install_network` rule fix, TDD tests, refreshed evaluation report/docs, and `PROGRESS.md`.
 - **Verified local environment:** Microsoft Windows 11 Home Single Language (build 26300), x64/AMD64; Python 3.13.12; Git 2.53.0.windows.2; pytest 9.1.1; Ruff 0.17.8.
 - **Missing tools:** Docker and Podman CLIs were not found on PATH; neither daemon was probed because its client is absent. Semgrep was not found on PATH.
 
@@ -61,11 +61,12 @@
 
 ## Pending Decision Gate / Next Exact Step
 
-- **Pending gate:** PR review and GitHub Actions CI on `codex/phase-5-6-verification` → `main`. Hold off on merging and tagging `v0.1.0` until CI passes.
-- **Next exact step:** Monitor CI on the opened PR, merge into `main`, then create and push annotated tag `v0.1.0` on `main`.
+- **Pending gate:** PR review and GitHub Actions CI on `fix/v0.1.1-network-rule-and-format` → `main` (plus manual GitHub Release publish for `v0.1.0` and manual `ubuntu-26-compat` dispatch on `main`).
+- **Next exact step:** Open PR from `fix/v0.1.1-network-rule-and-format` into `main`, wait for CI to pass, merge, then tag `v0.1.1` on `main` if desired.
 
 ## Last Verified Checks
 
+- `v0.1.1` branch (`fix/v0.1.1-network-rule-and-format`): `ruff check .` — exit 0 (`All checks passed!`); `ruff format --check .` — exit 0 (`108 files already formatted`); `pytest` — exit 0 (`244 passed, 3 skipped in 31.61s`); `python examples/run_evaluation.py --check` — exit 0; `git diff --check` — exit 0. Evaluation improved from `9/10` (`90.0%`, `1/8` FN) to `10/10` (`100.0%`, `0/2` FP, `0/8` FN) on the 10-scenario regression catalog.
 - `ruff check .` — exit code 0; observed output: `All checks passed!`.
 - `ruff format --check .` — exit code 1 (`7 files would be reformatted, 101 files already formatted`; includes pre-existing formatting differences in `investigator/parsing.py`, `tests/unit/test_repository.py`, `tests/helpers/git_repo_factory.py`, and `docs/superpowers/plans/2026-12-30-phase-4-git-context.md` — left untouched to avoid unrelated churn).
 - `pytest` — exit code 0; observed summary: `242 passed, 3 skipped in 30.50s` (skips: `docker` CLI not installed, `podman` CLI not installed, Windows symlink creation unavailable).
@@ -100,6 +101,7 @@
 ## Session Handoff Log
 
 - 2026-12-31 | Agent Merge CI repair | Both authorized `quality` runs failed at the same runtime-unavailable scenario assertion; made the scenario deterministic by injecting an unavailable runtime. Local pytest could not run: Python 3.12.3 is present instead of the required 3.13.12, and pytest is not installed | Hosted CI on the published head must verify the change.
+- 2026-12-31 | Release `v0.1.0` & `fix/v0.1.1-network-rule-and-format` | Pulled merged `main` (`0a5232e5c6ae36e26573275c5f66db9b96790112`), created & pushed annotated tag `v0.1.0` (`265db44d055c5856896c4a4fc667cde58acaa199`); `gh` CLI unavailable so GitHub Release & `ubuntu-26-compat` dispatch left for manual UI action; branched `fix/v0.1.1-network-rule-and-format`, formatted the 7 reported files (`ruff format --check .`: `108 files already formatted`), fixed `dependency_install_network` via strict TDD (`Could not fetch URL.*(?:/simple/|HTTP|network|connection)`), refreshed evaluation (`9/10`→`10/10`, `0` FP, `0` FN); `pytest`: `244 passed, 3 skipped in 31.61s`; no version bump, commit, or push on `fix/v0.1.1-network-rule-and-format` | Approve v0.1.1 commit split, version bump, and push/PR.
 - 2026-12-31 | Phase 9 | Added controlled E2E scenarios, verification honesty tests, standalone evaluation harness (`9/10` = `90.0%` correct, `0` FP, `1` honest FN documented), sanitized sample log, `docs/{architecture,safety_and_limitations,evaluation}.md`, updated `README.md`, optional `ubuntu-26.04` `workflow_dispatch` CI job, and stub redirect drain fix; `ruff check .` exit 0, `pytest` exit 0 (`242 passed, 3 skipped in 30.50s`), frontend `typecheck`/`vitest`/`build` exit 0, eval & demo exit 0, secret/artifact scan clean (`ruff format --check .` exit 1: 7 unformatted files noted) | Awaiting final user decision on `LICENSE`, release tag (`v0.1.0`), and chronological commit/push plan.
 - 2026-12-31 | Phase 9 | Audited repository layout, Git state (`codex/phase-5-6-verification`), tools (Python 3.13.12, pytest 9.1.1, Ruff 0.17.8, Node v22.14.0, npm 11.21.3; Semgrep/Docker/Podman missing; Ollama 0.17.0 installed), stray files (no `.env`, no nested `.git`, ignored local `.investigator/investigations.db`), and subprocess/remote-URL patterns (clean); synced stale Open Questions #8–10, #15, #21 in `PROJECT_SPEC.md` keeping #22 License & #23 Versioning OPEN; drafted Phase 9 execution plan | Awaiting user approval of the Phase 9 plan before writing files.
 - 2026-12-31 | Phase 8 | Implemented thin local-only FastAPI backend (`investigator/api/`, `investigator/service.py`, `web` extra, pagination), Vite `8.4.6` + React `19.3.1` + TS + CSS Modules UI (`frontend/`), CI `ubuntu-24.04` pin + frontend job, README docs, and backend + Vitest tests; `ruff check .` exit 0, `pytest` exit 0 (`227 passed, 3 skipped in 26.26s`), `tsc --noEmit` exit 0, `vitest run` exit 0 (`4/4` files, `10/10` tests), `vite build` exit 0; no commit or push performed | Proceed to Phase 9 (E2E Demo & Hardening) when approved.
