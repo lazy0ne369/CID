@@ -90,6 +90,7 @@ def test_timeout_and_missing_runtime_are_inconclusive_never_passed(tmp_path) -> 
         _plan(repo, "tests", isolation_mode="container"),
         approval_source="flag",
         allow_host_execution=False,
+        runtime_available=lambda _name: False,
     )
     assert no_runtime.status == "inconclusive"
     assert no_runtime.reason_code == "container_runtime_unavailable"
