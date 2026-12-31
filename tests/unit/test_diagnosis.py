@@ -46,6 +46,31 @@ def test_install_network_signal_uses_medium_evidence_strength() -> None:
     assert report.diagnoses[0].evidence_strength.value == "medium"
 
 
+def test_pip_fetch_url_http_error_without_pip_keyword_classifies_medium() -> None:
+    _findings, _evidence, report = _diagnose(
+        "ERROR: Could not fetch URL https://pypi.invalid/simple/demo/ HTTP 503\n"
+    )
+
+    assert report.diagnoses
+    assert report.diagnoses[0].category.value == "dependency_install_failure"
+    assert report.diagnoses[0].rule_id == "INV-PIP-INSTALL-001"
+    assert report.diagnoses[0].evidence_strength.value == "medium"
+
+
+def test_unrelated_url_or_exit_lines_do_not_false_positive_as_install_failure() -> None:
+    _f1, _e1, r_unknown = _diagnose(
+        "Downloading artifact note: fetch URL mentioned without error\n"
+    )
+    assert r_unknown.diagnoses == ()
+    assert r_unknown.unknown_outcome is not None
+    assert r_unknown.unknown_outcome.category.value == "unknown"
+
+    _f2, _e2, r_exit = _diagnose(
+        "curl step failed; Process completed with exit code 22\n"
+    )
+    assert r_exit.diagnoses[0].category.value == "command_exit_failure"
+
+
 def test_each_primary_category_and_explicit_unknown_are_deterministic() -> None:
     cases = {
         "ERROR: No matching distribution found for sample-package": (

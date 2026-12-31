@@ -11,15 +11,15 @@ python examples/run_evaluation.py --check  # verify committed report matches fre
 
 ## Exact Summary Metrics
 
-| Metric | Value | Rate |
-| --- | --- | --- |
-| Total scenarios | 10 | — |
-| Labeled failure scenarios | 8 | — |
-| Expected `unknown` scenarios | 2 | — |
-| Actual `unknown` outcomes | 3 | 30.0% (2 true unknowns + 1 false negative) |
-| Correct classifications | 9 / 10 | **90.0%** |
-| False positives (non-failure → failure category) | 0 / 2 | **0.0%** |
-| False negatives (failure → `unknown` / wrong category) | 1 / 8 | **12.5%** |
+| Metric | v0.1.0 Baseline | Current | Rate (Current) |
+| --- | --- | --- | --- |
+| Total scenarios | 10 | 10 | — |
+| Labeled failure scenarios | 8 | 8 | — |
+| Expected `unknown` scenarios | 2 | 2 | — |
+| Actual `unknown` outcomes | 3 | 2 | 20.0% (2 true unknowns) |
+| Correct classifications | 9 / 10 (90.0%) | **10 / 10** | **100.0%** |
+| False positives (non-failure → failure category) | 0 / 2 (0.0%) | **0 / 2** | **0.0%** |
+| False negatives (failure → `unknown` / wrong category) | 1 / 8 (12.5%) | **0 / 8** | **0.0%** |
 
 ## Scenario-by-Scenario Results
 
@@ -27,7 +27,7 @@ python examples/run_evaluation.py --check  # verify committed report matches fre
 | --- | --- | --- | --- | --- | --- |
 | `missing_dependency_import` | `missing_dependency` | `missing_dependency` | `INV-MISSING-DEPENDENCY-001` | `not_run` | `correct` |
 | `dependency_install_conflict` | `dependency_install_failure` | `dependency_install_failure` | `INV-PIP-INSTALL-001` | `not_run` | `correct` |
-| `dependency_install_network` | `dependency_install_failure` | `unknown` | `INV-UNKNOWN-001` | `not_run` | **`false_negative`** |
+| `dependency_install_network` | `dependency_install_failure` | `dependency_install_failure` | `INV-PIP-INSTALL-001` | `not_run` | `correct` *(fixed post-v0.1.0; `medium` strength)* |
 | `pytest_test_failure` | `test_failure` | `test_failure` | `INV-PYTEST-FAILURE-001` | `not_run` | `correct` |
 | `python_syntax_error` | `syntax_or_runtime_error` | `syntax_or_runtime_error` | `INV-PYTHON-RUNTIME-001` | `not_run` | `correct` |
 | `python_runtime_key_error` | `syntax_or_runtime_error` | `syntax_or_runtime_error` | `INV-PYTHON-RUNTIME-001` | `not_run` | `correct` |
@@ -38,7 +38,7 @@ python examples/run_evaluation.py --check  # verify committed report matches fre
 
 ## Analysis of Observed Limitations
 
-1. **False negative (`dependency_install_network`):** The rule pattern in `investigator/parsing.py` matches `(?:HTTP|network).*(?:pip|install)|(?:pip|install).*(?:HTTP|network)`. A line such as `ERROR: Could not fetch URL https://pypi.invalid/simple/demo/ HTTP 503` omits the literal words `pip` and `install`, so the engine conservatively reports `unknown` (`INV-UNKNOWN-001`) instead of guessing.
+1. **Fixed post-v0.1.0 (`dependency_install_network`):** In `v0.1.0`, `ERROR: Could not fetch URL https://pypi.invalid/simple/demo/ HTTP 503` returned `unknown` (`INV-UNKNOWN-001`) because `investigator/parsing.py` required literal `pip` or `install` on the same line as `HTTP`/`network`. Adding `Could not fetch URL.*(?:/simple/|HTTP|network|connection)` fixes this exact pip index-fetch pattern with `medium` evidence strength and zero false positives on the negative unit tests and `unknown` scenarios.
 2. **Non-Python errors (`non_python_build_error_limitation`):** TypeScript (`TS2322`) and similar non-Python diagnostics are not parsed specifically; they fall back to `command_exit_failure` when a non-zero exit marker is present (or `unknown` if absent).
 3. **Small synthetic benchmark:** This 10-scenario catalog is a deterministic regression benchmark, **not** a statistically representative sample of real-world CI logs. Real-world accuracy on messy multi-language logs will be lower.
 4. **No verification claim from diagnosis:** Every row above keeps `verification_status: not_run`. See `tests/scenarios/test_verification_honesty.py` for passing, still-failing, timeout, and missing-runtime verification checks.

@@ -75,15 +75,15 @@ def test_dependency_install_failure_conflict_and_network() -> None:
     assert r2["diagnoses"][0]["category"] == "dependency_install_failure"
     assert r2["diagnoses"][0]["evidence_strength"] == "medium"
 
-    # Known rule gap: HTTP 503 without literal 'pip' or 'install' on the same line
-    # honestly degrades to unknown rather than guessing.
-    network_gap = (
+    # Pip index fetch failure without repeating literal 'pip' or 'install'.
+    network_fetch = (
         "ERROR: Could not fetch URL https://pypi.invalid/simple/demo/ HTTP 503\n"
     )
-    code3, r3, _ = _run_cli(["investigate", "--no-persist"], network_gap)
+    code3, r3, _ = _run_cli(["investigate", "--no-persist"], network_fetch)
     assert code3 == 0
-    assert r3["diagnoses"] == []
-    assert r3["unknown_outcome"]["category"] == "unknown"
+    assert r3["diagnoses"][0]["category"] == "dependency_install_failure"
+    assert r3["diagnoses"][0]["rule_id"] == "INV-PIP-INSTALL-001"
+    assert r3["diagnoses"][0]["evidence_strength"] == "medium"
 
 
 def test_test_failure_with_modified_failing_file(tmp_path) -> None:
@@ -232,7 +232,10 @@ def test_api_end_to_end_lifecycle(tmp_path) -> None:
     assert created.status_code == 201
     inv_id = created.json()["investigation"]["investigation_id"]
     assert client.get(f"/api/v1/investigations/{inv_id}/diagnosis").status_code == 200
-    assert client.delete(
-        f"/api/v1/investigations/{inv_id}",
-        headers={CLIENT_HEADER_NAME: CLIENT_HEADER_VALUE},
-    ).status_code == 204
+    assert (
+        client.delete(
+            f"/api/v1/investigations/{inv_id}",
+            headers={CLIENT_HEADER_NAME: CLIENT_HEADER_VALUE},
+        ).status_code
+        == 204
+    )

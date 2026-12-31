@@ -12,5 +12,5 @@ def test_committed_evaluation_report_matches_fresh_run() -> None:
     assert committed["summary"]["total_scenarios"] == 10
     assert committed["summary"]["expected_unknown_scenarios"] == 2
     assert committed["summary"]["false_positive_count"] == 0
-    assert committed["summary"]["false_negative_count"] == 1
-    assert committed["summary"]["correct_count"] == 9
+    assert committed["summary"]["false_negative_count"] == 0
+    assert committed["summary"]["correct_count"] == 10
