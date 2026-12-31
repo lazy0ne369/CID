@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "summary": {
+    "total_scenarios": 10,
+    "labeled_failure_scenarios": 8,
+    "expected_unknown_scenarios": 2,
+    "actual_unknown_outcomes": 3,
+    "correct_count": 9,
+    "correct_rate": 0.9,
+    "false_positive_count": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_count": 1,
+    "false_negative_rate": 0.125
+  },
+  "scenarios": [
+    {
+      "scenario_id": "missing_dependency_import",
+      "expected_category": "missing_dependency",
+      "actual_category": "missing_dependency",
+      "primary_rule_id": "INV-MISSING-DEPENDENCY-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "dependency_install_conflict",
+      "expected_category": "dependency_install_failure",
+      "actual_category": "dependency_install_failure",
+      "primary_rule_id": "INV-PIP-INSTALL-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "dependency_install_network",
+      "expected_category": "dependency_install_failure",
+      "actual_category": "unknown",
+      "primary_rule_id": "INV-UNKNOWN-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "false_negative",
+      "note": null
+    },
+    {
+      "scenario_id": "pytest_test_failure",
+      "expected_category": "test_failure",
+      "actual_category": "test_failure",
+      "primary_rule_id": "INV-PYTEST-FAILURE-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "python_syntax_error",
+      "expected_category": "syntax_or_runtime_error",
+      "actual_category": "syntax_or_runtime_error",
+      "primary_rule_id": "INV-PYTHON-RUNTIME-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "python_runtime_key_error",
+      "expected_category": "syntax_or_runtime_error",
+      "actual_category": "syntax_or_runtime_error",
+      "primary_rule_id": "INV-PYTHON-RUNTIME-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "generic_command_exit",
+      "expected_category": "command_exit_failure",
+      "actual_category": "command_exit_failure",
+      "primary_rule_id": "INV-COMMAND-EXIT-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": null
+    },
+    {
+      "scenario_id": "non_python_build_error_limitation",
+      "expected_category": "command_exit_failure",
+      "actual_category": "command_exit_failure",
+      "primary_rule_id": "INV-COMMAND-EXIT-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "correct",
+      "note": "TypeScript compiler errors fall back to command_exit_failure because MVP deterministic rules are Python-first."
+    },
+    {
+      "scenario_id": "unknown_ordinary_output",
+      "expected_category": "unknown",
+      "actual_category": "unknown",
+      "primary_rule_id": "INV-UNKNOWN-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "unknown_expected",
+      "note": null
+    },
+    {
+      "scenario_id": "unknown_truncated_banner",
+      "expected_category": "unknown",
+      "actual_category": "unknown",
+      "primary_rule_id": "INV-UNKNOWN-001",
+      "correlation_rule_id": null,
+      "verification_status": "not_run",
+      "outcome": "unknown_expected",
+      "note": null
+    }
+  ]
+}

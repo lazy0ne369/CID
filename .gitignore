@@ -13,16 +13,21 @@ venv/
 env/
 
 # Local data and generated logs
+.investigator/
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
 *.log
 logs/
 
-# Keep only the synthetic checked-in log fixtures; ignore other generated logs.
+# Keep only the synthetic checked-in log fixtures and sanitized sample demo log.
 !tests/fixtures/
 !tests/fixtures/logs/
 !tests/fixtures/logs/*.log
+!examples/
+!examples/*.log
 
 # Secrets and local configuration
 .env
@@ -34,3 +39,7 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Frontend build output and dependencies
+frontend/node_modules/
+frontend/dist/

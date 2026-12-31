@@ -17,7 +17,7 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "private_key",
         re.compile(
             r"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----.*?"
-            r"-----END (?:[A-Z0-9]+ )?PRIVATE KEY-----",
+            r"(?:-----END (?:[A-Z0-9]+ )?PRIVATE KEY-----|\Z)",
             re.DOTALL,
         ),
     ),

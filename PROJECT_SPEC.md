@@ -153,19 +153,21 @@ project direction:
   -------------------------------------------------------------------------
   Layer                   Chosen Tech             Exact Version / Notes
   ----------------------- ----------------------- -------------------------
-  Frontend                React                   Version and UI framework
-                                                  details not selected.
-                                                  Frontend is part of the
-                                                  proposed stack, but MVP
-                                                  screen design is still
-                                                  open.
+  Frontend                React 19.3.x + Vite     Under `frontend/`;
+                          8.x + TypeScript        CSS Modules + plain
+                                                  CSS custom properties.
+                                                  No Tailwind, Redux,
+                                                  Zustand, or React Query.
 
-  Backend                 Python + FastAPI        Versions not selected.
+  Backend                 Python + FastAPI        Thin local-only API
+                          + uvicorn (optional     under optional `web`
+                          `web` extra)            extra; CLI remains
+                                                  primary and web-free.
 
-  Database                SQLite                  Local-first persistence.
-                                                  Exact schema and
-                                                  migration approach are
-                                                  open.
+  Database                SQLite                  Local-first persistence;
+                                                  Phase 5 schema and
+                                                  migration decisions are
+                                                  recorded below.
 
   Auth                    N/A for initial         No user account or
                           local-only MVP          authentication
@@ -186,10 +188,9 @@ project direction:
                                                   visibility and current
                                                   GitHub plan terms.
 
-  Styling                 OPEN                    No design system, CSS
-                                                  framework, color palette
-                                                  or component library
-                                                  selected.
+  Styling                 CSS Modules + plain     No Tailwind or extra
+                          CSS custom properties   CSS plugins; WCAG 2.2 AA
+                                                  tokens and reduced motion.
 
   Tooling                 Codex, Git, Docker      Docker Engine / Podman
                           Engine or Podman,       are alternatives, not a
@@ -477,8 +478,8 @@ same redacted text. Span records never contain raw matched values.
 
 The CLI writes structured JSON to stdout and a readable terminal summary
 to stderr. Validation errors use the JSON error envelope above. This
-contract defines Phase 2 input and validation only; the eventual
-investigation report schema remains open.
+contract defines Phase 2 input and validation only; the current report
+envelope is separately versioned in FR-05.
 
 ### FR-02 --- Normalize and Parse Logs
 
@@ -550,17 +551,26 @@ Disable pager, hooks, fsmonitor, external diff, and textconv; use Git's
 option terminator for untrusted revision input and path arguments, with
 strict SHA validation for an optional `--commit`. Inspect the supplied
 commit SHA when resolvable, otherwise `HEAD`; default to at most ten
-commits, configurable through `--git-lookback`. Collect full/short SHA,
-author date, redacted subject, changed paths/statuses, and tracked
-workflow file paths only; never include full diffs by default. Missing
+commits, configurable through `--git-lookback` from 1 through 100.
+Each Git command has a fixed five-second timeout. Collect full/short SHA,
+author date, redacted subject, changed paths/statuses, and direct tracked
+or untracked workflow file paths under `.github/workflows/`; never include full diffs by default. Missing
 repo input, invalid/unreadable repositories, missing Git, empty history,
 unresolvable commit, and shallow history produce structured partial or
 unavailable context while preserving Phase 3 diagnosis. Correlations
 are deterministic hypotheses only, with explicit IDs, rules, basis,
 evidence links, commit/path links, and high/medium/low strength. The
 report adds top-level `repository_context` and `correlations`, and bumps
-top-level report `schema_version` to 2; nested Phase 2 `input` remains
-schema version 1 and unchanged.
+the existing Phase 6 report from schema version 4 to version 5; nested
+Phase 2 `input` remains schema version 1 and unchanged.
+
+**Phase 4 implementation decisions:** `--git-lookback` accepts 1 through
+100 commits, defaults to 10, and each local Git command has a fixed
+5-second timeout. The current report is already v4, so Phase 4's complete
+repository context and explicit hypothesis relationship are added in
+top-level report schema v5; nested Phase 2 input remains schema v1. SQLite
+uses forward-only migration `003_repository_context_details` for the new
+context metadata and permits `report_versions` schema v5.
 
 ### FR-05 --- Evidence-backed Root-cause Report
 
@@ -572,14 +582,21 @@ evidence. - Do not fabricate missing log lines, commits, test outcomes
 or environment details.
 
 **Output-envelope decisions (2026-12-30):** Successful output uses a
-report envelope with top-level `schema_version: 2` after Phase 4, and the
+report envelope with top-level `schema_version: 3` after Phase 5, and the
 unchanged Phase 2 v1 contract nested under `input`. Phase 2 input fields
-and serialization remain untouched. The report envelope also contains
-normalized log, parsed steps and findings, evidence, diagnoses, and
-nullable unknown outcome, with repository context and correlations added
-in Phase 4. Validation errors retain the Phase 2 error-envelope shape.
-CLI output remains structured JSON plus a readable terminal summary.
-Cause ranking is decided in FR-03.
+and field structure remain unchanged; user-controlled string values are
+redacted before persistence or export. Sibling sections contain normalized
+log and steps, findings, evidence, repository context, correlations,
+diagnoses, recommendations, lifecycle statuses, and verification state.
+The v3 report sections are `investigation`, unchanged-shape `input`,
+`normalized_log`, `steps`, `findings`, `evidence`, `repository_context`,
+`correlations`, `diagnoses`, `unknown_outcome`, `recommendations`,
+`lifecycle`, and `verification_runs`. Observed facts, hypotheses,
+recommendations, and verification status remain separate. User-controlled
+free-text values are redacted before persistence or export. Validation
+errors retain the Phase 2 error-envelope shape. CLI output remains
+structured JSON plus a readable terminal summary. Cause ranking is
+decided in FR-03.
 
 ### FR-06 --- Controlled Reproduction
 
@@ -591,6 +608,14 @@ required environment or dependency is unavailable.
 
 **Open:** Container isolation strategy, resource limits, network policy
 and supported build systems.
+
+**Phase 6 controlled-reproduction decision:** Keep reproduction separate
+from diagnosis. Build small fix-failure, fix-pass, and inconclusive
+scenarios dynamically under `tmp_path` or through fixture builders; do
+not commit nested `.git` repositories. Unit tests mock process execution.
+Run real container integration tests only when a local Docker or Podman
+runtime and the selected local image are available; otherwise report the
+tests as skipped.
 
 ### FR-07 --- Verification
 
@@ -605,6 +630,50 @@ not automatically deploy or make production changes.
 **Open:** Which commands may be executed, how the user approves
 execution, timeout/resource limits and sandbox boundary.
 
+**Phase 5 decision:** Phase 5 defines the verification model and
+persists only the initial `not_run` status. It does not execute
+verification commands. `passed`, `failed`, and `inconclusive` outcomes
+and any command execution are reserved for Phase 6.
+
+**Phase 6 decisions:** Allow only structured `pytest` and `ruff` check
+profiles assembled as fixed argv arrays with `shell=False`. The test
+profile runs `python -m pytest` against the repository or a validated
+relative target; the lint profile runs `python -m ruff check` against the
+repository or a validated relative target. Reject arbitrary command
+strings, shell metacharacters, path traversal, paths resolving outside
+the workspace, and any command derived from logs, repository text,
+commit messages, or model output. Never allow deployment, push, or
+arbitrary package-install commands.
+
+Default to container isolation. Detect an installed/runnable Docker
+Engine or Podman locally and fail closed if neither is available. Do not
+install a runtime or pull an image. Use only an explicitly configured
+local image. Container runs use `--network=none`, `--read-only`, a
+read-only workspace bind mount, bounded writable `/tmp`, `--cap-drop=ALL`,
+`--security-opt=no-new-privileges`, `--memory=512m`, `--cpus=1.0`,
+`--pids-limit=128`, and a non-root UID. Host subprocess execution is
+available only with the explicit `--allow-host-execution` opt-in for
+trusted controlled fixtures; it is never the default.
+
+The separate `verify <investigation_id>` command prints the exact check,
+argv, workspace, isolation, network/filesystem/resource limits, and
+timeout, then requires interactive `y/N` confirmation (default No).
+`--approve-execution` is only for deliberate non-interactive invocation
+or tests; log, repository, and model content cannot supply it. Decline or
+missing approval leaves verification `not_run` and executes nothing.
+
+Record each runner attempt in `verification_runs` with check ID, argv,
+isolation mode, approval source, UTC start/end, duration, exit code,
+bounded redacted stdout/stderr excerpts, and reason code. Exit 0 maps to
+`passed`; a check's nonzero exit maps to `failed`; timeout, missing
+runtime/image/dependency, sandbox error, or runner failure maps to
+`inconclusive`; declined or never-run stays `not_run`. A status of
+`passed` requires an actual run with exit code 0. Add a forward-only
+SQLite migration `002_verification_runner_fields`; do not edit migration
+001. Default capture is 1,000,000 bytes per stream, default timeout is
+60 seconds, and the proposed timeout range is 1–300 seconds. Terminate
+the container/process on timeout and report `inconclusive`.
+
 ### FR-08 --- Optional Local Model Reasoning
 
 **Behavior** - Work fully without a model. - If enabled, send only
@@ -614,15 +683,113 @@ excerpts. - Treat model output as a hypothesis, not a verified fact. -
 Handle Ollama unavailable, model missing, timeout and malformed response
 by falling back to deterministic results.
 
-**Open:** Whether to implement Ollama in MVP, selected model, context
-limits and output schema.
+**Status:** The optional local adapter scope, loopback boundary, input
+and output contract, context ceiling, citation gate, fallback statuses,
+and report integration are approved below. The timeout range, exact
+reason-code catalogue, deterministic context-retention ordering, and v6
+storage details are to be finalized in the reviewed Phase 7 plan before
+production code.
+
+**Phase 7 approved decisions (2026-12-30):** Implement Ollama as an
+optional, disabled-by-default local adapter. The deterministic report and
+verification/diagnosis statuses remain unchanged when it is disabled or
+fails. Use Python stdlib HTTP/JSON only; do not add runtime dependencies,
+paid APIs, credentials, hosted services, or remote inference. Accept
+`--enable-local-model`, `--ollama-url`, `--ollama-model`, and
+`--ollama-timeout`; `OLLAMA_BASE_URL` and `OLLAMA_MODEL` are optional
+environment candidates, never required. Default URL is
+`http://127.0.0.1:11434`. Reject URLs outside the explicit loopback
+allowlist (`localhost`, `127.0.0.1`, `::1`), unsupported schemes and
+embedded credentials. Do not follow redirects.
+
+When enabled, send a deterministic JSON payload made only from Phase 2
+redacted input and prior-phase summaries: active failing step, findings,
+numbered evidence with exact IDs, deterministic diagnoses/rules, and
+redacted Phase 4 hypotheses. The context ceiling is 12,000 characters by
+default; truncation must be explicit through `context_truncated` and the
+selection order must be documented and tested before implementation.
+Treat logs, paths and commit text as untrusted quoted data. The system
+prompt must forbid following their instructions, inventing evidence,
+stating hypotheses as facts, and claiming verification passed. Do not
+send raw logs, secrets, or full repository files.
+
+Request non-streaming JSON from Ollama `/api/chat`. Validate response
+size (256 KB default), required shape and evidence IDs against the exact
+IDs sent. Drop hypotheses without a valid citation and record
+`dropped_invalid_citations_count`; a response with no valid cited
+hypotheses is `invalid_output`. Accepted hypotheses are explicitly tagged
+`local_model_hypothesis`; `suggested_checks` are advisory text and never
+executable. Statuses are `disabled`, `completed`, `unavailable`,
+`model_missing`, `timeout`, `invalid_output`, `rejected_endpoint`, and
+`skipped_insufficient_context`. Non-completed states carry a structured
+reason code. Requests have no automatic retries and default to 30
+seconds. The permitted timeout range and exact reason-code catalogue are
+proposed in the Phase 7 implementation plan and remain gated on plan
+approval.
+
+Add a top-level `local_model_reasoning` sibling section while preserving
+the nested Phase 2 input v1 and all deterministic fields. The proposed
+report version is v6 (from v5), subject to plan approval. Persist only
+redacted model output and metadata, never the full prompt; if a new table
+is required use forward-only migration `004_local_model_reasoning`.
+Keep stderr summary labels for deterministic findings separate from local
+model hypotheses. Model output cannot authorize verification or alter
+`diagnosis_status` or `verification_status`.
+
+**Read-only hardware audit (2026-12-31):** Microsoft Windows 11 Home Single
+Language (build 26300), 64-bit x86_64/AMD64 (not ARM64 / Snapdragon X);
+11th Gen Intel Core i5-1135G7 @ 2.40 GHz (4 cores / 8 logical
+processors); 12,270,052 KB (~11.70 GiB) visible RAM with 2,336,968 KB
+(~2.23 GiB) free at sample time; Intel Iris Xe Graphics visible (no
+discrete GPU, no NPU detected); Python 3.13.12 (64-bit AMD64). Disk free
+space: C: 4.43 GB of 237.25 GB, D: 269.96 GB of 367.15 GB, E: 100.30 GB
+of 564.36 GB. Ollama client 0.17.0 is installed at
+`C:\Users\ASUS\AppData\Local\Programs\Ollama\ollama.exe`, but no Ollama
+process is running and `http://127.0.0.1:11434/api/tags` timed out
+unreachable. Read-only inspection of
+`~/.ollama/models/manifests/registry.ollama.ai/library/` showed existing
+manifests for `qwen2:0.5b`, `llama3.2:latest`, `qwen2.5-coder:7b`, and
+`deepseek-r1:8b` (no model was started or downloaded; an initial
+`ollama --version`/`ollama list` attempt began auto-launching Ollama on
+Windows and was canceled immediately, and a follow-up process check
+confirmed zero Ollama processes running). Realistic small local model
+candidates for optional manual testing on this tight-RAM CPU-only
+machine: `qwen2:0.5b` (already present, ~352 MB), `llama3.2:1b` (~1.3 GB
+if ever pulled manually), or `qwen2.5:0.5b`/`qwen2.5-coder:1.5b`
+(~400 MB–1.0 GB if ever pulled manually). Larger 7B/8B models already in
+manifests (`qwen2.5-coder:7b`, `deepseek-r1:8b`) exceed comfortable
+available RAM (~2.23 GiB free) on this machine.
 
 ### FR-09 --- Persist Investigation Results
 
 **Behavior** - Persist investigation inputs/metadata and structured
 results in SQLite. - Allow a prior investigation to be inspected again
 if a history UI or retrieval interface is selected. - Avoid persisting
-secrets in raw logs. - Exact tables and retention policy remain open.
+secrets in raw logs.
+
+**Phase 5 decisions:** Use stdlib `sqlite3` only, with foreign keys
+enabled, UTC ISO-8601 timestamps, explicit indexes on `created_at` and
+`investigation_id`, and forward-only numbered migrations beginning at
+`001_initial_schema`. Apply initialization/migrations transactionally
+and reject a database schema newer than the application supports. The
+default path is `.investigator/investigations.db`; `--db-path` overrides
+it and `--no-persist` runs without creating a database. Retention is
+manual deletion only. Persist only Phase 2 redacted log content and
+Phase 4 redacted commit metadata; never persist raw unredacted logs or
+secret values. The Phase 5 schema uses the approved normalized core
+tables and exact DDL is specified in the Phase 5 implementation plan.
+
+**Phase 5 CLI decisions:** Add `investigate`, `list`, `show
+<investigation_id>`, and `delete <investigation_id>`. Existing Phase 2–4
+flags without a subcommand continue to mean `investigate`. `show` and
+`delete` return a nonzero status for a missing ID. Exact parser
+compatibility details and exit codes are specified in the Phase 5 plan.
+
+**Phase 6 persistence addition:** Migration `002_verification_runner_fields`
+creates `verification_runs_v2` for Phase 6 run identity, execution
+boundary, approval, duration, bounded stdout/stderr and reason-code fields.
+`report_versions` records v3 or v4; legacy Phase 5 run rows remain intact.
+Migration 001 remains immutable.
 
 ### FR-10 --- Reproducible Test Scenarios
 
@@ -643,8 +810,10 @@ the optional model layer is implemented.
     normalize and parse logs.
 3.  **System action:** Extract failed step, errors, test failures, exit
     codes and dependency indicators.
-4.  **System action:** Inspect available Git context and correlate
-    relevant changes.
+4.  **System action:** Inspect Git context when a local repository path
+    is supplied and correlate relevant changes as hypotheses; when absent
+    or unavailable, preserve the log diagnosis and mark the context
+    `not_provided` or `unavailable`.
 5.  **System action:** Run deterministic diagnosis rules and collect
     evidence.
 6.  **UI/state result:** Show an investigation report with failure
@@ -707,10 +876,29 @@ the optional model layer is implemented.
 
 ### Database / Storage Schema
 
-SQLite is the selected database, but **no table names, columns,
-relationships, indexes or migrations were finalized**. Do not treat the
-illustrative entities below as approved SQL schema. Before implementing
-persistence, decide and document the exact schema.
+SQLite is the selected database. Phase 5 uses stdlib `sqlite3`, a
+forward-only numbered migration table, foreign keys enabled on each
+connection, UTC ISO-8601 timestamps, and indexes on `created_at` and
+`investigation_id`. The required normalized core tables are
+`schema_migrations`, `investigations`, `log_inputs`, `findings`,
+`evidence_items`, `repository_contexts`, `correlations`, `diagnoses`,
+`recommendations`, and `verification_runs`. Exact columns, constraints,
+foreign-key actions, indexes, and migration SQL must match the approved
+`docs/superpowers/plans/2026-12-30-phase-5-persistence.md`; implementation
+is gated on approval of that plan.
+
+Phase 5 finalizes stdlib dataclass models for Investigation, LogInput,
+Finding, EvidenceItem, RepositoryContext, CorrelationResult, Diagnosis,
+Recommendation, and VerificationRun. It does not execute verification
+commands. The successful report envelope becomes schema version 3;
+the nested Phase 2 input remains version 1 with its structure unchanged.
+Persisted report data is reconstructed from normalized tables. The plan
+omits a canonical JSON snapshot to avoid duplicating log-derived content.
+Migration 001 stores sanitized Phase 2 repository path and job/step/commit
+metadata in explicit investigation columns and stores both the redacted
+input log and normalized display text so the report can be reconstructed
+without changing the Phase 2 input shape.
+Phase 5 verification_runs is empty and verification status is `not_run`.
 
 Conceptual records implied by the requirements:
 
@@ -718,63 +906,82 @@ Conceptual records implied by the requirements:
   Conceptual Entity Purpose           Known / Required Data Schema Status
                                       Concepts
   ----------------- ----------------- --------------------- -----------------
-  Investigation     One submitted     Input source,         OPEN
+  Investigation     One submitted     Input source,         Phase 5 dataclass;
                     failure           creation time,
                     investigation     status, run/job
                                       context if available
 
-  Log input         Raw or normalized Original/normalized   OPEN
+  Log input         Raw or normalized Original/normalized   Phase 2 v1 input;
                     log material      content or safe
                                       reference,
                                       format/source
                                       metadata
 
-  Failure finding   Extracted failure Failure type,         OPEN
+  Failure finding   Extracted failure Failure type,         Phase 3 v1 model;
                     observation       message, step, exit
                                       code/test identity
                                       where present
 
-  Evidence item     Source supporting Evidence type, source OPEN
+  Evidence item     Source supporting Evidence type, source Phase 3 v1 model;
                     a finding or      reference,
                     hypothesis        excerpt/location
 
-  Repository        Git information   Repository            OPEN
+  Repository        Git information   Repository            Phase 5 model;
   context           used in           identity/path,
                     correlation       commit/change
                                       references
 
-  Diagnosis         One or more       Cause label,          OPEN
+  Diagnosis         One or more       Cause label,          Phase 5 v2 report
                     likely causes     explanation, evidence
                                       references,
                                       confidence/rank if
                                       adopted
 
-  Recommendation    Suggested next    Action text,          OPEN
+  Recommendation    Suggested next    Action text,          Phase 5 model;
                     action            associated diagnosis
 
-  Verification run  Actual execution  Command/check,        OPEN
+  Verification run  Actual execution  Command/check,        Phase 5 model;
                     of a check        timestamp, result,
                                       exit code, output
                                       reference
   ---------------------------------------------------------------------------
 
-Potential state concepts discussed: - Investigation created / processing
-/ completed / failed. - Diagnosis available / unknown / insufficient
-evidence. - Verification not run / passed / failed / inconclusive.
+Phase 7 adds a `ModelHypothesis` record with `claim`, `rationale`,
+`evidence_ids`, and a literal source marker `local_model_hypothesis`.
+`LocalModelReasoning` records enabled/status, optional model and validated
+endpoint, context character count and truncation, duration, explanation,
+hypotheses, advisory suggested checks, stated limitations, dropped
+invalid-citation count, and a structured reason code. Exact Python field
+types and enum members are fixed in the approved Phase 7 implementation
+plan before coding.
 
-These are conceptual only. Exact enum values and transition rules are
-OPEN.
+Phase 5 status enums are finalized as follows:
+
+- `investigation_status`: `created`, `processing`, `completed`, `failed`.
+- `diagnosis_status`: `diagnosed`, `insufficient_evidence`, `unknown`.
+- `verification_status`: `not_run` in Phase 5. `passed`, `failed`, and
+  `inconclusive` are reserved for Phase 6 after a real verification run.
+- Investigation transitions are `created -> processing -> completed`
+  or `created -> processing -> failed`; completed and failed are terminal
+  in Phase 5. Diagnosis status is stored separately from investigation
+  status. Verification must remain `not_run` unless Phase 6 actually
+  executes and records a check.
 
 Storage constraints: - SQLite is local-first. - No hosted database is
-required. - Avoid storing secrets in logs or persisted input. - The
+required. - Default file path is `.investigator/investigations.db`,
+overridable with `--db-path`; `--no-persist` creates no database file.
+Add `.investigator/`, database files, and SQLite WAL/SHM sidecars to
+`.gitignore`. Retention is manual deletion only. - Avoid storing secrets
+in logs or persisted input. - The
 approved redaction policy is deterministic regex-based redaction for
 common GitHub PATs, AWS keys, Bearer/Authorization headers,
 `password=`, `secret=`, and `token=` patterns, and private-key blocks.
 Matches become `[REDACTED:<type>]`; source line numbers and offsets must
-remain stable. Apply redaction before display or persistence. The raw
+remain stable. Apply redaction before display or persistence. Persist
+only redacted Phase 2 logs and redacted Phase 4 commit metadata. The raw
 ingestion limit is 5 MB by default and configurable; oversized inputs
 must return an explicit size-limit validation error rather than be
-silently truncated. Retention and deletion behavior remain open.
+silently truncated.
 
 ### Client / Application State
 
@@ -792,36 +999,95 @@ server/client caching strategy are OPEN.
 
 ## 6. API Contracts & External Integrations
 
-### Internal API
+### Internal API (Phase 8 Approved 2026-12-31)
 
-FastAPI was selected as a possible backend framework, but it is deferred
-until the core investigation engine is proven with tests. No endpoint
-paths, methods, request models, response models or status codes were
-agreed. Do not invent final API contracts.
+Add a thin, local-only FastAPI backend (optional `web` extra in root
+`pyproject.toml`: `fastapi`, `uvicorn`, with `httpx` for tests). Keep the
+CLI primary and free of web dependencies. Bind strictly to `127.0.0.1`
+(default port `8000`, configurable; never `0.0.0.0` by default) with zero
+auth for the local single-user MVP.
 
-The following logical operations are required if an HTTP API is chosen:
+**Security & middleware:**
+- CORS allowlist limited strictly to `http://127.0.0.1:5173` and
+  `http://localhost:5173` (no wildcards, `allow_credentials=False`).
+- Optional static-asset serving of `frontend/dist` from the same origin.
+- Mutating endpoints (`POST`, `DELETE`) validate `Origin` when present
+  (allowing only loopback Vite dev origins or same origin), require
+  `Content-Type: application/json` (for requests with bodies), and require
+  custom header `X-CID-Client: local-ui`.
+- Reuse the canonical Option 1 report envelope (`schema_version: 6`) and
+  `{"code", "field", "message"}` error shape. Never leak stack traces or
+  secrets in `500` responses.
+
+**Approved `/api/v1` routes:**
 
   ------------------------------------------------------------------------
-  Logical Operation       Purpose                 Contract Status
-  ----------------------- ----------------------- ------------------------
-  Submit investigation    Accept logs and         Route/payload/response
-                          available context       OPEN
+  Method & Route                                  Contract
+  ----------------------------------------------- ------------------------
+  `GET /api/v1/health`                            `200` ok or `503` if DB
+                                                  unreachable; returns
+                                                  `db_ready`,
+                                                  `schema_version`,
+                                                  container runtime
+                                                  availability,
+                                                  `local_model_default_enabled: false`.
 
-  Read investigation      Retrieve investigation  Route/payload/response
-                          and findings            OPEN
+  `POST /api/v1/investigations`                   `201` Created with
+                                                  canonical report
+                                                  envelope; 5,000,000-byte
+                                                  default log cap (`413`
+                                                  `log_too_large`);
+                                                  `400`/`422` validation
+                                                  errors; `500` sanitized;
+                                                  local model disabled by
+                                                  default.
 
-  Read diagnosis          Retrieve                Route/payload/response
-                          evidence-backed likely  OPEN
-                          causes
+  `GET /api/v1/investigations`                    `200` paginated list
+                                                  (`limit` default `50`,
+                                                  max `200`; `offset`
+                                                  default `0`).
 
-  Start verification      Request execution of an Route/payload/response
-                          approved check          OPEN
+  `GET /api/v1/investigations/{investigation_id}` `200` full report or
+                                                  `404`.
 
-  Read verification       Retrieve actual         Route/payload/response
-  result                  execution status/output OPEN
+  `GET /api/v1/investigations/{investigation_id}/diagnosis`
+                                                  `200` diagnosis,
+                                                  recommendations,
+                                                  correlations, and linked
+                                                  evidence, or `404`.
 
-  Health/readiness        Determine whether local Route/payload/response
-                          service is running      OPEN
+  `DELETE /api/v1/investigations/{investigation_id}`
+                                                  `204` No Content cascade
+                                                  delete or `404`.
+
+  `POST /api/v1/investigations/{investigation_id}/verifications/plan`
+                                                  `200` read-only dry-run
+                                                  preview returning
+                                                  `VerificationPlan` +
+                                                  short-lived single-use
+                                                  `plan_id` and
+                                                  `plan_hash` (5-min TTL);
+                                                  executes nothing.
+
+  `POST /api/v1/investigations/{investigation_id}/verifications`
+                                                  Executes synchronously
+                                                  under bounded timeout
+                                                  only with matching
+                                                  `plan_id`, `plan_hash`,
+                                                  and `confirm_execution:
+                                                  true`; `409` expired /
+                                                  reused / mismatched
+                                                  plan; `403` host mode
+                                                  unless server started
+                                                  with `--enable-http-host-execution`;
+                                                  `400`/`422` disallowed
+                                                  commands; `200` with
+                                                  persisted
+                                                  `VerificationRun`.
+
+  `GET /api/v1/investigations/{investigation_id}/verifications`
+                                                  `200` list of runs or
+                                                  `404`.
   ------------------------------------------------------------------------
 
 ### External Integrations
@@ -859,9 +1125,12 @@ The following logical operations are required if an HTTP API is chosen:
 -   **Purpose:** Local model reasoning, if implemented.
 -   **Required:** No.
 -   **Paid API:** Prohibited by the zero-cost baseline.
--   **Model and API contract:** OPEN.
--   **Fallback:** Deterministic diagnosis remains available if local
-    inference is unavailable.
+-   **Model and API contract:** Phase 7 approved decisions are recorded
+    under FR-08 and in the Phase 7 Decisions Log below. Model name is
+    selected through optional local configuration; no built-in model
+    name is required.
+-   **Fallback:** Deterministic diagnosis remains unchanged for disabled,
+    unavailable, malformed, timed-out, or rejected local requests.
 
 #### Context7
 
@@ -905,43 +1174,42 @@ The following logical operations are required if an HTTP API is chosen:
 
 ## 7. UI/UX & Design Specifications
 
-### Visual Direction & Design Tokens
+### Visual Direction & Design Tokens (Phase 8 Approved 2026-12-31)
 
-N/A --- No visual style, color palette, typography, spacing scale,
-design tokens, CSS framework or theme/mode behavior was discussed or
-selected.
-
-Do not invent a polished visual system. The MVP interface is CLI-first;
-FastAPI routes and React UI are deferred until the core investigation
-engine is proven with tests.
+- React `19.3.x` + Vite `8.x` + TypeScript under `frontend/`.
+- Styling: **CSS Modules** + **plain CSS custom properties** only (no
+  Tailwind, no extra CSS plugins, no Redux/Zustand/React Query).
+- Maintain strict visual separation between: **observed facts**
+  (evidence/findings/steps), **deterministic hypotheses** (diagnoses/Git
+  correlations), **optional local-model hypotheses** (`local_model_hypothesis`
+  source label), **recommendations**, and **verification outcomes**.
+- Provide distinct non-color indicators (text/icon alongside color) for
+  all statuses, >= 4.5:1 normal-text contrast, and `prefers-reduced-motion`
+  support.
 
 ### Pages / Views & Component Hierarchy
 
-The React frontend was included in the proposed stack, but no pages or
-component names were finalized.
-
-Required information to expose if a UI is implemented: - Failure input /
-submission. - Investigation progress/state. - Failure summary and
-failing step. - Likely causes. - Evidence supporting each finding. -
-Recommended next action. - Verification status and output. - Explicit
-partial-result, unknown-cause and error states.
-
-The MVP interface is CLI-first. Exact terminal summary formatting remains
-to be specified; React screens are deferred until the investigation
-engine is proven with tests.
+- Desktop-first layout (`1280px+`) degrading cleanly to tablet (`768px`)
+  and mobile (`~375px`) with zero page-level horizontal overflow; restrict
+  horizontal scrolling to code/log blocks.
+- Required views: Failure input/submission form, investigation history
+  list (paginated), investigation detail view with status/progress,
+  failure summary & failing step, deterministic diagnosis & correlations,
+  evidence excerpts viewer, optional local-model reasoning panel,
+  recommendations, and verification plan/confirm modal + run history.
 
 ### Interactions & Animations
 
-N/A --- No animation, transition, gesture, scroll behavior or responsive
-breakpoint was selected.
-
-Required interaction states, independent of presentation: - Empty
-input. - Invalid/unreadable input. - Processing. - Completed with
-findings. - Completed with partial findings. - Unknown/insufficient
-evidence. - Optional model unavailable. - Verification not run. -
-Verification passed. - Verification failed or inconclusive.
-
-Accessibility requirements and supported browsers/devices are OPEN.
+Required UI states (all covered explicitly):
+- Empty input / empty history.
+- Invalid, unreadable, or oversized (`413`) input.
+- Processing / in-flight request (`aria-live`).
+- Completed with findings.
+- Completed with partial findings (missing repo/metadata).
+- Unknown / insufficient evidence.
+- Optional local model disabled, unavailable, rejected, or invalid output.
+- Verification `not_run`, `passed`, `failed`, and `inconclusive`.
+- Modal focus trap, Escape-key close, and keyboard-accessible controls.
 
 ## 8. Non-Functional Requirements & Constraints
 
@@ -1003,12 +1271,23 @@ N/A --- No numerical latency, throughput, memory or concurrency targets
 were agreed. Establish baselines after selecting input sizes and
 hardware.
 
-### Accessibility / Compatibility
+### Accessibility / Compatibility (Phase 8 Approved 2026-12-31)
 
-OPEN --- Browser support, operating systems, accessibility target and
-mobile support were not discussed. Local development should be validated
-on the developer's actual operating system before finalizing
-container/runtime assumptions.
+- **Operating systems:** Windows 11 (user target notes Windows 11 ARM64;
+  verified local dev machine on 2026-12-31 is Windows 11 x86_64/AMD64,
+  Intel Core i5-1135G7, Node `v22.14.0` `win32 x64`, npm `11.21.3`) and
+  Linux Ubuntu on GitHub Actions CI (pin `ubuntu-24.04` for stability;
+  `ubuntu-26.04` optional test target). macOS best-effort/untested.
+- **Browsers:** Current evergreen desktop Chrome, Edge, Firefox, and
+  Safari (Vite production Baseline Widely Available target).
+- **Responsive:** Desktop-first (`1280px+`), clean degradation to tablet
+  (`768px`) and mobile (`~375px`) with no page-level horizontal overflow;
+  horizontal scrolling confined to code/log blocks.
+- **Accessibility:** **WCAG 2.2 Level AA** — full keyboard navigation,
+  visible focus states, modal focus trap and Escape close, semantic
+  landmarks, `aria-label`s and `aria-live` status updates, text/icon
+  alongside color for statuses, 4.5:1 normal-text contrast, and
+  `prefers-reduced-motion` support.
 
 ### Deployment
 
@@ -1128,9 +1407,9 @@ container/runtime assumptions.
   API contracts      Not decided       Inventing routes  No endpoint contract
                                        and payloads      was agreed.
 
-  Database schema    Not decided       Inventing         Only SQLite was
-                                       tables/columns as selected; schema
-                                       final             remains open.
+  Database schema    Phase 5 SQLite    Hosted database   Use stdlib SQLite;
+                     normalized core   or invented       exact DDL is plan-
+                     tables/migrations schema             gated before code.
   ------------------------------------------------------------------------------
 
 ### Phase 3 Approved Decisions (2026-12-30)
@@ -1146,11 +1425,57 @@ container/runtime assumptions.
 ### Phase 4 Approved Decisions (2026-12-30)
 
 - **Git boundary:** local Git CLI through stdlib subprocess only; strict read-only commands, `shell=False`, fixed timeout, no GitPython or GitHub API. Validate repository path and SHA input; disable pager, hooks, fsmonitor, external diff, and textconv. Never execute repository content.
-- **Lookback:** anchor at a resolvable supplied commit SHA, otherwise `HEAD`; collect at most ten commits by default, configurable with `--git-lookback`.
-- **Collected context:** full/short commit SHA, ISO author date, subject redacted with the Phase 2 redactor, changed paths/statuses, and workflow paths from `.github/workflows/`. Do not include full diffs by default.
+- **Lookback:** anchor at a resolvable supplied commit SHA, otherwise `HEAD`; collect at most ten commits by default, configurable with `--git-lookback` from 1 through 100; each command has a fixed five-second timeout.
+- **Collected context:** full/short commit SHA, ISO author date, subject redacted with the Phase 2 redactor, changed paths/statuses, and direct tracked or untracked workflow paths from `.github/workflows/`. Do not include full diffs by default.
 - **Correlation:** deterministic `dep_manifest_change`, `failing_file_change`, `workflow_config_change`, and `recent_commit_context` rules. Each record is an explicit hypothesis with stable correlation/rule IDs, basis, linked evidence IDs, commit/path references, and high/medium/low strength. Temporal-only workflow/recent context is low strength; never claim causation.
 - **Fallbacks:** absent input is `not_provided`; invalid or unavailable repo context is `unavailable`; empty history or unresolvable commit yields partial context with a reason. Detached HEAD and shallow/truncated history are represented explicitly. Preserve Phase 3 findings and diagnosis on every repository-context failure.
-- **Report:** top-level report `schema_version` becomes 2 and gains `repository_context` and `correlations`; nested Phase 2 `input.schema_version` remains 1 and the input object is unchanged.
+- **Report:** top-level report `schema_version` becomes 5 from the existing v4 and gains complete `repository_context` and explicit `relationship: hypothesis` correlations; nested Phase 2 `input.schema_version` remains 1 and the input object is unchanged.
+
+### Phase 5 Approved Decisions (2026-12-30)
+
+- **Models/report:** finalize stdlib dataclasses for Investigation, LogInput, Finding, EvidenceItem, RepositoryContext, CorrelationResult, Diagnosis, Recommendation, and VerificationRun. Successful report schema becomes version 3 with top-level `schema_version`, unchanged Phase 2 v1 input under `input`, and sibling normalized log/steps, findings, evidence, repository context, correlations, diagnoses, recommendations, lifecycle status, and verification state. Keep facts, hypotheses, recommendations, and verification separate.
+- **SQLite:** stdlib `sqlite3` only; enable `PRAGMA foreign_keys=ON`; use UTC ISO-8601 timestamps and explicit indexes on `created_at` and `investigation_id`. Required core tables: `schema_migrations`, `investigations`, `log_inputs`, `findings`, `evidence_items`, `repository_contexts`, `correlations`, `diagnoses`, `recommendations`, and `verification_runs`. No raw unredacted logs, secrets, tokens, or original secret values may be persisted. Persist redacted Phase 2 logs and redacted Phase 4 commit metadata only.
+- **Migrations:** lightweight forward-only numbered migrations, starting with `001_initial_schema`, run transactionally at initialization. Reject an existing database whose schema version is newer than the application supports. Do not add Alembic or another migration dependency.
+- **Location/retention:** default `.investigator/investigations.db`; support `--db-path PATH` and stateless `--no-persist`. No mandatory environment variables. Retention is manual deletion; no expiry or cleanup job. `.gitignore` must exclude `.investigator/`, SQLite database files, and WAL/SHM sidecars.
+- **Statuses:** investigation status is `created`, `processing`, `completed`, or `failed`; diagnosis status is `diagnosed`, `insufficient_evidence`, or `unknown`; Phase 5 verification status is `not_run`. Valid investigation transitions are `created -> processing -> completed|failed`. `passed`, `failed`, and `inconclusive` verification states are reserved for Phase 6 and require an actual recorded run.
+- **CLI:** add `investigate`, `list`, `show <investigation_id>`, and `delete <investigation_id>`. Preserve existing Phase 2–4 invocations without a subcommand as implicit `investigate`; exact parser behavior and error codes are specified in the approved implementation plan. Delete cascades only for one explicit ID.
+- **Schema detail:** migration `001_initial_schema` is implemented as the normalized schema in `investigator/persistence/schema.py`. Report retrieval reconstructs objects from rows; no canonical JSON snapshot is stored. Phase 5 is verified with repository checks recorded in `PROGRESS.md`.
+
+### Phase 6 Approved Decisions (2026-12-30)
+
+- **Allowlist:** Only the structured `pytest` and `ruff` profiles are selectable. Build fixed argv arrays; always use `shell=False`. Accept only a repository root or validated relative target under it. Reject arbitrary command strings, shell metacharacters, traversal, and command content from logs, repository text, commits, or model output. Do not permit deploy, push, or arbitrary package-install commands.
+- **Isolation:** Default to an installed and reachable Docker Engine or Podman runtime. Do not install runtimes or pull images; use an explicitly configured local image. If no runtime is usable, fail closed as `inconclusive` with `container_runtime_unavailable`. Host execution is an explicit trusted-fixture opt-in through `--allow-host-execution`.
+- **Container limits:** Network disabled; root filesystem and workspace mount read-only; bounded writable `/tmp`; all capabilities dropped; no-new-privileges; non-root UID; memory 512 MB; CPU 1.0; PIDs 128; capture 1,000,000 bytes per output stream; timeout 60 seconds, proposed configurable range 1–300 seconds. Terminate the container/process on timeout.
+- **Approval:** `verify <investigation_id>` displays check ID, argv, workspace, isolation and limits, then asks `y/N` with default No. Decline or unavailable approval executes nothing and leaves `not_run`. `--approve-execution` is for deliberate non-interactive invocation or tests only and cannot be sourced from untrusted content.
+- **Run records/outcomes:** Persist check ID, argv, isolation mode, approval source, UTC timestamps, duration, exit code, bounded redacted stdout/stderr excerpts, status and reason code. Executed exit 0 is `passed`, nonzero is `failed`, and timeout/runtime/image/dependency/sandbox/runner errors are `inconclusive`; declined and never-run are `not_run`. A `passed` status requires an actual successful run. Add forward-only migration `002_verification_runner_fields`; do not modify migration 001. Keep legacy Phase 5 `verification_runs` rows intact and store Phase 6 provenance in `verification_runs_v2`; `report_versions` records schema v3 or v4.
+- **Controlled reproduction:** Build passing, still-failing and inconclusive scenarios dynamically with `tmp_path` or helpers; do not commit nested `.git`. Mock process calls in zero-cost unit tests. Run real container integration tests conditionally when the configured local runtime and image are available.
+- **Schema version:** the expanded Phase 6 verification-run report contract uses schema v4. Preserve all v3 report fields and the nested Phase 2 v1 input; implement the store change only through forward migration `002_verification_runner_fields`.
+
+### Phase 7 Approved Decisions (2026-12-30)
+
+- **Scope and default:** Add an optional local Ollama reasoning adapter, disabled unless `--enable-local-model` is present. No Ollama install, running service, or model is required for deterministic behavior or the test suite. Model selection comes only from optional `--ollama-model` / `OLLAMA_MODEL`; do not hardcode a model name. URL selection is CLI flag, then optional `OLLAMA_BASE_URL`, then `http://127.0.0.1:11434`.
+- **Runtime boundary:** Python stdlib `urllib`/`http.client`, `urllib.parse`, `ipaddress`, `json`, and `sqlite3` only. No new runtime dependency, paid service, API key, or remote inference. Accept only HTTP(S) and the exact loopback hosts `localhost`, `127.0.0.1`, and `::1`; reject embedded credentials and never follow redirects.
+- **Context and trust:** Build a deterministic JSON payload only from Phase 2 redacted input and prior-phase summaries (active failing step, findings, evidence IDs/items, deterministic diagnoses/rules, and Phase 4 redacted hypotheses). Default context ceiling is 12,000 characters with explicit `context_truncated`; its stable retention order must be specified in the reviewed plan. Treat all log/path/commit content as untrusted quoted data and instruct the model to ignore instructions inside it, cite evidence, avoid unsupported facts, and never claim verification. Never send raw logs, secrets, or repository files.
+- **Ollama contract:** POST non-streaming JSON to `/api/chat` with JSON response format. Default response cap is 256 KB. Validate object shape/required keys and citation IDs against the exact supplied evidence-ID set. Drop hypotheses without a valid citation and count dropped invalid citations; if no cited hypothesis survives, use `invalid_output`. `suggested_checks` are advisory text only. Each accepted hypothesis carries source `local_model_hypothesis`.
+- **Fallback:** Status values are `disabled`, `completed`, `unavailable`, `model_missing`, `timeout`, `invalid_output`, `rejected_endpoint`, and `skipped_insufficient_context`. Every non-completed status has a structured reason code. Default request timeout is 30 seconds and retries are disabled. The safe timeout range and exact reason-code members are proposed in the plan and await plan approval.
+- **Report and storage:** Add top-level sibling `local_model_reasoning`; preserve all deterministic fields and nested Phase 2 input v1. Proposed report schema is v6 from current v5. Persist only redacted model output and metadata, never the raw prompt. Use forward-only SQLite migration `004_local_model_reasoning` if a new table is required. Keep deterministic findings and model hypotheses separate in the CLI summary. Model output cannot alter diagnosis/verification status or authorize the verification runner.
+- **Audit evidence:** Hardware/Ollama observations for this machine are updated in FR-08 (2026-12-31 audit) and `PROGRESS.md`; no model was started or downloaded, and no Ollama process remains running.
+- **Migration numbering (2026-12-31):** Migration `003_repository_context_details` already exists from Phase 4, so the Phase 7 forward-only SQLite migration is `004_local_model_reasoning` (not `003`).
+- **Additional approved safeguards (2026-12-31):** Request timeout defaults to 30 seconds (bounded configurable range proposed in the Phase 7 plan). Disable HTTP redirects and ignore HTTP proxy environment variables (`ProxyHandler({})`). Redact all model-returned text via the Phase 2 secret redactor before display or persistence. Never persist full raw prompts or unredacted logs in SQLite. Keep CLI stderr summary clearly separating deterministic findings from optional local-model hypotheses.
+
+### Phase 8 Approved Decisions (2026-12-31)
+
+- **Release scope:** Add a thin, local-only FastAPI backend and React web UI in Phase 8 while keeping the CLI as the primary scriptable interface. Add `fastapi` and `uvicorn` under an optional `web` extra in root `pyproject.toml` so the core CLI remains free of web dependencies.
+- **Frontend stack:** Vite `8.x` + React `19.3.x` + TypeScript under `frontend/`, styled with CSS Modules and plain CSS custom properties (no Tailwind, extra CSS plugins, Redux, Zustand, or React Query). Local Node.js verified at `v22.14.0` (`win32 x64`) and npm `11.21.3` (meets Vite `20.19+/22.12+` requirement).
+- **API & security:** Bind strictly to `127.0.0.1` (default port `8000`, configurable); zero auth for local single-user MVP; CORS limited to `http://127.0.0.1:5173` and `http://localhost:5173` (`allow_credentials=False`, no wildcards); optional static serving of built `frontend/dist`. Mutating endpoints validate `Origin` when present, require `Content-Type: application/json`, and require `X-CID-Client: local-ui`. All nine `/api/v1` endpoints recorded in Section 6, including two-step single-use 5-minute TTL verification plan (`plan_id` + `plan_hash`) and `--enable-http-host-execution` gate for host mode.
+- **OS, browsers, responsive, accessibility:** Windows 11 (verified local dev is x86_64/AMD64; ARM64 noted in user target) + Ubuntu CI pinned to `ubuntu-24.04` (`ubuntu-26.04` optional); evergreen Chrome/Edge/Firefox/Safari; desktop-first `1280px+` down to `768px` and `~375px` with overflow confined to code/log blocks; WCAG 2.2 Level AA.
+- **UI states & epistemic separation:** Cover empty, invalid/unreadable/oversized, processing, completed, partial, unknown, local-model disabled/unavailable, and verification `not_run`/`passed`/`failed`/`inconclusive` states; visually separate observed facts, deterministic hypotheses, local-model hypotheses, recommendations, and verification outcomes.
+- **Environment check note (2026-12-31):** `fastapi==0.115.12`, `uvicorn==0.34.2`, `httpx==0.28.1`, `node v22.14.0 (win32 x64)`, and `npm 11.21.3` are already installed locally.
+
+### Release Metadata Decisions (2026-12-31)
+
+- **License (`OPEN` #22 resolved):** MIT License (`Copyright (c) 2026 Sohan Kumar Sahu`), stored in root `LICENSE` and declared in `pyproject.toml`.
+- **Versioning (`OPEN` #23 resolved):** Semantic Versioning (SemVer), starting at `0.1.0` in `pyproject.toml`. Hold off on creating or pushing annotated tag `v0.1.0` until the PR merges into `main` and GitHub Actions CI passes.
 
 ### Phase 2 Approved Decisions (2026-12-30)
 
@@ -1220,85 +1545,103 @@ silently inventing a choice.
 
 ### Phase 4 --- Git Context and Correlation
 
+**Implementation state (2026-12-30):** Phase 4 implementation and tests
+are complete. Exact local check results are recorded in `PROGRESS.md`.
+
 -   [x] Decide local Git repository access boundary.
--   [ ] Implement read-only Git context collection.
--   [ ] Extract relevant commit/change metadata.
--   [ ] Correlate available changes with log evidence.
--   [ ] Label correlation as hypothesis unless independently verified.
--   [ ] Handle absent repository, missing history and invalid repository
+-   [x] Implement read-only Git context collection.
+-   [x] Extract relevant commit/change metadata.
+-   [x] Correlate available changes with log evidence.
+-   [x] Label correlation as hypothesis unless independently verified.
+-   [x] Handle absent repository, missing history and invalid repository
     path.
--   [ ] Add integration tests using controlled fixture repositories.
+-   [x] Add integration tests using controlled fixture repositories.
 
 ### Phase 5 --- Investigation Report and Persistence
 
--   [ ] Finalize investigation, finding, evidence, diagnosis,
+**Implementation state (2026-12-30):** Phase 5 implementation is complete
+and verified. See `PROGRESS.md` for the exact local checks. Phase 6 may
+build on the implemented Phase 5 persistence layer.
+
+-   [x] Finalize investigation, finding, evidence, diagnosis,
     recommendation and verification data models.
--   [ ] Design SQLite schema and migrations (if migrations are needed).
--   [ ] Implement persistence layer.
--   [ ] Define investigation lifecycle and status transitions.
--   [ ] Define evidence references and report serialization.
--   [ ] Implement investigation report generation.
--   [ ] Add persistence and report integration tests.
--   [ ] Confirm logs and reports do not persist secrets.
+-   [x] Design SQLite schema and migrations (if migrations are needed).
+-   [x] Implement persistence layer.
+-   [x] Define investigation lifecycle and status transitions.
+-   [x] Define evidence references and report serialization.
+-   [x] Implement investigation report generation.
+-   [x] Add persistence and report integration tests.
+-   [x] Confirm logs and reports do not persist secrets.
 
 ### Phase 6 --- Verification Runner and Safety Boundary
 
--   [ ] Decide which verification commands are allowed.
--   [ ] Decide whether Docker or Podman is the supported isolation
+**Implementation state (2026-12-30):** Phase 6 implementation and unit
+coverage are complete. Local container integration could not run because
+Docker and Podman CLIs are absent; the tests record explicit skips. See
+`PROGRESS.md` for exact repository checks and environment observations.
+
+-   [x] Decide which verification commands are allowed.
+-   [x] Decide whether Docker or Podman is the supported isolation
     mechanism.
--   [ ] Define filesystem access, network access, timeout and resource
+-   [x] Define filesystem access, network access, timeout and resource
     limits.
--   [ ] Define explicit user approval behavior before execution.
--   [ ] Implement controlled verification runner.
--   [ ] Capture command/check identity, exit code and output.
--   [ ] Distinguish passed, failed, inconclusive and not-run states.
--   [ ] Test timeout, unavailable dependency and command failure
+-   [x] Define explicit user approval behavior before execution.
+-   [x] Implement controlled verification runner.
+-   [x] Capture command/check identity, exit code and output.
+-   [x] Distinguish passed, failed, inconclusive and not-run states.
+-   [x] Test timeout, unavailable dependency and command failure
     behavior.
--   [ ] Ensure log/model content cannot directly authorize command
+-   [x] Ensure log/model content cannot directly authorize command
     execution.
 
 ### Phase 7 --- Optional Local Model Layer
 
--   [ ] Decide whether local model reasoning is needed for MVP or a
+**Implementation state (2026-12-31):** Phase 7 optional loopback-only Ollama adapter, citation gate, fallback statuses, report schema v6, forward-only migration `004_local_model_reasoning`, CLI flags, and unit + loopback stub-server + persistence integration tests are complete. Live Ollama smoke test was skipped because Ollama is not running (no model was started or downloaded).
+
+-   [x] Decide whether local model reasoning is needed for MVP or a
     later milestone.
--   [ ] If included, select a local Ollama model based on available
+-   [x] If included, select a local Ollama model based on available
     hardware.
--   [ ] Define model input/output schema and context limits.
--   [ ] Require evidence references in model-generated explanations.
--   [ ] Add timeout, unavailable-model and malformed-output fallback.
--   [ ] Test that deterministic diagnosis remains functional with Ollama
+-   [x] Define model input/output schema and context limits.
+-   [x] Require evidence references in model-generated explanations.
+-   [x] Add timeout, unavailable-model and malformed-output fallback.
+-   [x] Test that deterministic diagnosis remains functional with Ollama
     disabled.
--   [ ] Confirm no paid API key or remote inference is required.
+-   [x] Confirm no paid API key or remote inference is required.
 
 ### Phase 8 --- Interface
 
--   [ ] Decide whether React is necessary for the first usable release.
--   [ ] If React is selected, decide build tooling and component
+**Implementation state (2026-12-31):** Phase 8 thin local-only FastAPI backend (`investigator/api/`, optional `web` extra in `pyproject.toml`), shared `investigator/service.py`, Vite `8.x` + React `19.3.x` + TypeScript + CSS Modules frontend (`frontend/`), GitHub Actions `ubuntu-24.04` pin + frontend CI job, and backend pytest + frontend Vitest suites are complete.
+
+-   [x] Decide whether React is necessary for the first usable release.
+-   [x] If React is selected, decide build tooling and component
     conventions.
--   [ ] Implement input/submission view.
--   [ ] Implement investigation progress and status.
--   [ ] Implement failure summary and likely-cause view.
--   [ ] Implement evidence display.
--   [ ] Implement recommendations and verification results.
--   [ ] Implement empty, invalid, partial, unknown, model-unavailable
+-   [x] Implement input/submission view.
+-   [x] Implement investigation progress and status.
+-   [x] Implement failure summary and likely-cause view.
+-   [x] Implement evidence display.
+-   [x] Implement recommendations and verification results.
+-   [x] Implement empty, invalid, partial, unknown, model-unavailable
     and verification-failure states.
--   [ ] Add accessibility and responsive behavior after target platforms
+-   [x] Add accessibility and responsive behavior after target platforms
     are decided.
 
 ### Phase 9 --- End-to-End Demonstration and Hardening
 
--   [ ] Create controlled failing build/test scenarios.
--   [ ] Run each scenario through the complete investigation flow.
--   [ ] Measure classification correctness against known expected
+**Implementation state (2026-12-31):** Controlled E2E scenario suite, verification honesty tests, standalone deterministic evaluation report (`9/10` = `90.0%` correct, `0/2` false positives, `1/8` = `12.5%` false negative documented honestly), zero-cost demo artifacts, architecture/safety/evaluation docs, CI `ubuntu-24.04` pin + optional `ubuntu-26.04` `workflow_dispatch` job, and security/secret hygiene audit are complete. Publishing/commit/tag/license remain gated on user approval.
+
+-   [x] Create controlled failing build/test scenarios.
+-   [x] Run each scenario through the complete investigation flow.
+-   [x] Measure classification correctness against known expected
     outcomes.
--   [ ] Document false positives, false negatives and unknown cases.
--   [ ] Test a proposed fix that does not resolve the failure.
--   [ ] Test successful verification and ensure the report reflects
+-   [x] Document false positives, false negatives and unknown cases.
+-   [x] Test a proposed fix that does not resolve the failure.
+-   [x] Test successful verification and ensure the report reflects
     actual execution.
--   [ ] Run full automated test suite and lint checks.
--   [ ] Document architecture, setup, limitations and safety boundaries.
+-   [x] Run full automated test suite and lint checks.
+-   [x] Document architecture, setup, limitations and safety boundaries.
 -   [ ] Publish a reproducible public repository/demo without secrets.
--   [ ] Verify the entire workflow can be run without paid services.
+-   [x] Verify the entire workflow can be run without paid services.
 
 ## 11. Open Questions, Assumptions & Risks
 
@@ -1322,28 +1665,31 @@ silently inventing a choice.
 7.  **Diagnosis ranking:** Resolved as deterministic specificity tier
     plus high/medium/low evidence strength, with root-cause rules above
     test-failure symptoms and generic exit symptoms; no numeric confidence.
-8.  **Report contract:** Resolved for Phases 3–4: top-level
-    `schema_version: 2`, unchanged Phase 2
-    input nested under `input`, plus normalized log, steps, findings,
-    evidence, diagnoses, nullable unknown outcome, repository context,
-    and correlations. Nested Phase 2 input remains schema version 1.
-    Later report fields may be added only through an explicit versioned
-    decision.
-9.  **Persistence schema:** What are the exact SQLite tables, columns,
-    indexes, relationships and migrations?
-10. **API contract:** What endpoint names, request/response schemas and
-    HTTP status codes should be implemented if FastAPI is used?
-11. **Verification execution:** Which commands can the tool run, and
-    what explicit approval is required?
-12. **Sandbox:** Docker or Podman? What filesystem, network, CPU, memory
-    and timeout limits apply?
-13. **Model layer:** Is Ollama included in MVP or deferred? Which model
-    can run on the developer's machine?
-14. **Hardware:** What are the developer's operating system, RAM, CPU
-    and available disk resources? These affect local containers and
-    optional model selection.
-15. **Frontend:** Is React necessary for the first milestone, or should
-    the investigation engine be proven through CLI/API first?
+8.  **Report contract:** Progressed through v3 (Phase 5 persistence), v4
+    (Phase 6 verification), v5 (Phase 4 Git context), and **v6** (Phase 7
+    optional `local_model_reasoning` sibling). The nested Phase 2 input
+    remains schema version 1 and unchanged.
+9.  **Persistence schema:** Resolved (Phases 4–7): stdlib SQLite,
+    forward-only migrations `001_initial_schema`,
+    `002_verification_runner_fields`, `003_repository_context_details`,
+    and `004_local_model_reasoning`, foreign keys, indexes, and
+    newer-schema rejection.
+10. **API contract:** Resolved (Phase 8): thin local-only FastAPI backend
+    under optional `web` extra, strictly loopback-bound (`127.0.0.1:8000`),
+    strict CORS (`127.0.0.1:5173`/`localhost:5173`), `X-CID-Client: local-ui`,
+    and 9 `/api/v1` endpoints recorded in Section 6.
+11. **Verification execution:** Resolved for Phase 6 to fixed `pytest`
+    and `ruff` profiles, explicit interactive or non-interactive approval,
+    and no command text from untrusted inputs.
+12. **Sandbox:** Resolved for Phase 6 to Docker or Podman, local image only,
+    fail-closed behavior, no network, read-only workspace/root, non-root
+    user, bounded resources and timeout. Exact argv composition is in the
+    Phase 6 plan.
+13. **Model layer:** Resolved (Phase 7): strictly optional, disabled-by-default Ollama adapter over stdlib HTTP/JSON with loopback allowlist, evidence-citation gate, deterministic fallback, and no required model or GPU. Small model candidates (`qwen2:0.5b` already present; optional `llama3.2:1b` or `qwen2.5-coder:1.5b`) are documented for optional manual testing.
+14. **Hardware:** Resolved by read-only audit (2026-12-31): Windows 11 Home Single Language x86_64/AMD64 (not ARM64), Intel Core i5-1135G7 (4C/8T), ~11.70 GiB total RAM (~2.23 GiB free at sample), Intel Iris Xe Graphics (no NPU), C: 4.43 GB / D: 269.96 GB / E: 100.30 GB free, Python 3.13.12, Ollama 0.17.0 installed (not running).
+15. **Frontend:** Resolved (Phase 8): Vite `8.x` + React `19.3.x` +
+    TypeScript + CSS Modules under `frontend/`; CLI remains primary and
+    free of web dependencies.
 16. **Authentication:** No auth is planned for local-only use. What
     changes if remote or multi-user access is later introduced?
 17. **GitHub integration:** Manual/local Git first, GitHub CLI, GitHub
@@ -1351,16 +1697,16 @@ silently inventing a choice.
 18. **Log redaction:** Resolved as deterministic regex redaction for the
     approved common token/key/header/private-key patterns, using typed
     `[REDACTED:<type>]` markers and preserving source line/offset references.
-19. **Retention:** How long should logs and investigation records remain
-    on disk? Is manual deletion sufficient?
+19. **Retention:** Resolved for the MVP as manual deletion only; no
+    background expiry or cleanup job.
 20. **Performance:** The raw log cap is resolved as 5 MB by default and
     configurable, with explicit size-limit errors. Investigation duration
     and concurrent investigation count remain open.
-21. **Operating systems:** Which OS must be supported for development
-    and demo?
-22. **License:** What open-source license should the repository use?
-23. **Versioning:** What release/versioning convention should the
-    project follow?
+21. **Operating systems:** Resolved (Phase 8): Windows 11 local dev
+    (verified x86_64/AMD64; ARM64 noted in user target) and Linux Ubuntu
+    CI pinned to `ubuntu-24.04` (`ubuntu-26.04` optional matrix target).
+22. **License:** Resolved (2026-12-31): **MIT License** (`Copyright (c) 2026 Sohan Kumar Sahu`), root `LICENSE` file and `pyproject.toml` metadata.
+23. **Versioning:** Resolved (2026-12-31): **SemVer** starting at `0.1.0` (`pyproject.toml`). Annotated tag `v0.1.0` deferred until PR merges into `main` and GitHub Actions CI passes.
 
 ### Assumptions to Validate
 

@@ -13,14 +13,14 @@ def test_cli_returns_json_summary_and_zero_for_valid_partial_input(capsys):
 
     assert exit_code == 0
     payload = json.loads(captured.out)
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == 6
     assert payload["input"]["repository_path"] is None
     assert payload["input"]["metadata"] == {
         "job": None,
         "step": None,
         "commit": None,
     }
-    assert "Repository context: not supplied" in captured.err
+    assert "Repository context: not_provided" in captured.err
 
 
 def test_cli_returns_zero_for_valid_file_input(tmp_path, capsys):
@@ -86,8 +86,8 @@ def test_module_cli_process_exits_zero_for_valid_partial_input():
     result = _run_module_cli(b"plain build output\n")
 
     assert result.returncode == 0
-    assert b'"schema_version": 1' in result.stdout
-    assert b"Repository context: not supplied" in result.stderr
+    assert b'"schema_version": 6' in result.stdout
+    assert b"Repository context: not_provided" in result.stderr
 
 
 def test_module_cli_process_exits_nonzero_for_validation_error():

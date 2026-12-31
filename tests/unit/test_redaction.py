@@ -47,6 +47,13 @@ def test_private_key_redaction_preserves_newline_sequence_and_span_offsets():
     assert result.text.splitlines()[span.line_number - 1] == "[REDACTED:private_key]"
 
 
+def test_unterminated_private_key_block_is_redacted_to_end_of_output():
+    result = redact_secrets("-----BEGIN PRIVATE KEY-----\nsynthetic-key-material")
+
+    assert "synthetic-key-material" not in result.text
+    assert result.text == "[REDACTED:private_key]\n"
+
+
 def test_redaction_spans_point_into_redacted_text():
     result = redact_secrets("token=synthetic-value")
 

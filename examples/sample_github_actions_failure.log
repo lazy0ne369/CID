@@ -1,0 +1,5 @@
+##[group]Run pytest
+2026-12-31T08:00:01Z Collecting tests...
+2026-12-31T08:00:02Z ModuleNotFoundError: No module named 'demo_missing_pkg'
+2026-12-31T08:00:02Z ##[error]Process completed with exit code 1.
+##[endgroup]
