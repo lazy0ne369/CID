@@ -18,7 +18,7 @@ def test_cli_success_uses_report_envelope_and_preserves_phase2_input(tmp_path) -
     report = json.loads(stdout.getvalue())
 
     assert code == 0
-    assert report["schema_version"] == 1
+    assert report["schema_version"] == 6
     assert report["input"] == {
         "schema_version": 1,
         "log": {
@@ -32,7 +32,7 @@ def test_cli_success_uses_report_envelope_and_preserves_phase2_input(tmp_path) -
         "metadata": {"job": None, "step": None, "commit": None},
     }
     assert report["unknown_outcome"]["category"] == "unknown"
-    assert "not supplied" in stderr.getvalue()
+    assert "not_provided" in stderr.getvalue()
 
 
 def test_cli_reports_no_raw_secret_in_json_or_summary(tmp_path) -> None:
