@@ -1,0 +1,68 @@
+:root {
+  /* High-contrast (>= 4.5:1 normal text) surface & ink tokens */
+  --color-bg: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-alt: #edf1f7;
+  --color-code-bg: #121826;
+  --color-code-ink: #f1f5f9;
+  --color-ink: #111827;
+  --color-ink-muted: #374151;
+  --color-border: #cbd5e1;
+  --color-border-strong: #64748b;
+
+  /* Epistemic band accents (distinct + readable) */
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #dbeafe;
+
+  --color-fact-border: #0f766e;
+  --color-fact-bg: #f0fdfa;
+
+  --color-det-border: #1d4ed8;
+  --color-det-bg: #eff6ff;
+
+  --color-model-border: #7c3aed;
+  --color-model-bg: #f5f3ff;
+
+  --color-rec-border: #b45309;
+  --color-rec-bg: #fffbeb;
+
+  --color-verify-border: #334155;
+  --color-verify-bg: #f8fafc;
+
+  /* Status tokens (always paired with text/icon) */
+  --color-ok-ink: #065f46;
+  --color-ok-bg: #d1fae5;
+  --color-err-ink: #991b1b;
+  --color-err-bg: #fee2e2;
+  --color-warn-ink: #92400e;
+  --color-warn-bg: #fef3c7;
+  --color-neutral-ink: #1f2937;
+  --color-neutral-bg: #e5e7eb;
+
+  /* Focus ring (WCAG 2.2 AA visible focus) */
+  --focus-ring: 0 0 0 3px #1d4ed8;
+
+  /* Typography & layout */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

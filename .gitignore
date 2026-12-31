@@ -13,9 +13,12 @@ venv/
 env/
 
 # Local data and generated logs
+.investigator/
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
 *.log
 logs/
 
@@ -34,3 +37,7 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Frontend build output and dependencies
+frontend/node_modules/
+frontend/dist/
