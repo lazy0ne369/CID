@@ -1475,7 +1475,7 @@ hardware.
 ### Release Metadata Decisions (2026-12-31)
 
 - **License (`OPEN` #22 resolved):** MIT License (`Copyright (c) 2026 Sohan Kumar Sahu`), stored in root `LICENSE` and declared in `pyproject.toml`.
-- **Versioning (`OPEN` #23 resolved):** Semantic Versioning (SemVer), starting at `0.1.0` in `pyproject.toml`. Hold off on creating or pushing annotated tag `v0.1.0` until the PR merges into `main` and GitHub Actions CI passes.
+- **Versioning (`OPEN` #23 resolved):** Semantic Versioning (SemVer), released at `0.1.0` (annotated tag `v0.1.0` on `main` `0a5232e`). Patch release `0.1.1` prepared on `fix/v0.1.1-network-rule-and-format` (tag `v0.1.1` deferred until PR merges into `main` and CI passes).
 
 ### Phase 2 Approved Decisions (2026-12-30)
 
@@ -1706,7 +1706,7 @@ Docker and Podman CLIs are absent; the tests record explicit skips. See
     (verified x86_64/AMD64; ARM64 noted in user target) and Linux Ubuntu
     CI pinned to `ubuntu-24.04` (`ubuntu-26.04` optional matrix target).
 22. **License:** Resolved (2026-12-31): **MIT License** (`Copyright (c) 2026 Sohan Kumar Sahu`), root `LICENSE` file and `pyproject.toml` metadata.
-23. **Versioning:** Resolved (2026-12-31): **SemVer** starting at `0.1.0` (`pyproject.toml`). Annotated tag `v0.1.0` deferred until PR merges into `main` and GitHub Actions CI passes.
+23. **Versioning:** Resolved (2026-12-31): **SemVer**; `0.1.0` released and tagged on `main` (`0a5232e`). Patch bump `0.1.1` prepared on `fix/v0.1.1-network-rule-and-format` (tag `v0.1.1` deferred until merge and CI pass).
 
 ### Assumptions to Validate
 
